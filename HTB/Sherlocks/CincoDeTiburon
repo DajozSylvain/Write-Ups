@@ -1,0 +1,116 @@
+# CincoDeTiburon
+A worried mother approaches you after hours. Her teenage son, Blue, barely leaves his room anymore,
+and she’s convinced he’s up to something on his computer
+She read online that you can see everything a computer is doing if you install “Wireshark 5.0”,
+so she did exactly that. She left it running on Blue’s computer while he was using it,
+then came back to retrieve the capture file after he went to sleep. But when she opened it,
+she had no idea what she was looking at and she started crying. That’s why she came to you.
+Can you examine the PCAP and figure out what he was up to?
+
+Un fichier pcapng est fourni, la première action est de l'ouvrir avec wireshark
+
+## Task 1
+
+Question : What is the site the victim downloaded the malicious file from?
+
+### Démarche
+J'ai été au plus simple avec un filtre http, je relève deux paquets intéressants : le 23084 et le 73663
+Je vais dans le détail du paquet 23084 qui est une requête GET et trouves l'hôte du fichier télécharger qui donne la réponse.
+
+Réponse : **www.w3ch43t3rz.com**
+
+## Task 2
+Question : What is the name of the malicious file?
+
+### Démarche
+Toujours dans le paquet 23084, dans la requête GET le nom du fichier téléchargé est clairement indiqué qui donne la réponse
+
+Réponse : **RobRunAimBot.exe**
+
+## Task 3
+
+Question : What was the IP the malicious file connected to?
+
+### Démarche
+Pour que le programme télécharger puisse se connecter à un server il a du être installé,
+en utilisant le filtre "frame.process.name" pour qu'il cherche le nom du fichier télécharger cela donne l'ip de destination.
+
+Réponse : **10.0.0.6**
+
+## Task 4
+
+Question : The malicious file was ran. What was its PID?
+
+### Démarche
+En partant du point précédant j'ouvre le paquet 23421 qui correspond à la première connexion du malware,
+il faut aller dans le détail du Frame -> process information et récupérer le process ID
+
+Réponse : **11164**
+
+## Task 5
+
+Question : What was the start of the malicious process?(Use the process start time. UTC)
+
+### Démarche
+Toujours dans le paquet 23421  dans le détsail du Frame il est indiqué plusieurs heures attention au timezone et prendre l'information dans "UTC Arrival time" pour répondre
+
+Réponse : **2026-12-07 02:02:40**
+
+## Task 6
+
+Question : What was the parent process and PPID of the malicious process?
+
+### Démarche
+Profiter d'être dans le paquet 23421 pour prendre l'information concernant le processus parent PPID pour chercher en filtrant "frame.process.pid" sur ce numéro et ainsi ttrouver le programme qui lui correspond et former la répons
+
+Réponse : **firefox.exe:8368**
+
+## Task 7
+
+Question : It appears the attacker migrated the malicious process. What is the process name and pid they moved to?
+
+### Démarche
+Ici le plus directe est de chercher un TCP RST vers l'ip de l'IP 10.0.0.6 qui correspond à la réponse de la Task 3 cela est vite confirmer en analysant les paquets précédents et suivant le reset le paquet 65747 est le point de bascule et en prenant le pasquet suivant 65748 le processus ID et le programme se trouve dans le Frame -> Process information et permet de former la réponse
+
+Réponse : **explorer.exe:4680**
+
+## Task 8
+
+Question : The attacker exfiltrated a file. What was the IP and port?
+J'ai tuilisé deux filtres http.request.uri != "" et avec ip.src == ip de la victime ce qui permet de retrouver le paquet du téléchargement du malware et le paquet 73663 qui donne l'ip et le port de destination
+### Démarche
+
+Réponse : **209.94.62.96:4321**
+
+## Task 9
+
+Question : What was the full path of the file that was exfiltrated?
+
+### Démarche
+En partant du paquet de la question précédente il faut trouver le paquet qui le précède dans la séquence avec un filtre sur ip.dst 209.94.62.96 en regardant le paquet 73651 dans le frame -> Process information .> command line il est indiqué le fichier envoyé
+
+Réponse : **C:\Users\Blue\Desktop\SECRET.txt**
+
+## Task 10
+
+Question : What was the key to encrypt the file before exfiltration?
+Toujours dans le paquet 73651 Frame -> Process information -> Command line il est également indiqué la clé utilisée pour crypter
+
+### Démarche
+
+Réponse : **H3sN0tC0mingH0m3**
+
+## Task 11
+
+Question : What was the secret in the exfiltrated document?
+
+### Démarche
+Il faut récupérer l'objet puis en se servant de la clé décrypter le contenu du fichier
+un script python fait l'affaire :
+data = open("stash", "rb").read()
+key = b"H3sN0tC0mingH0m3"
+decoded = bytes([data[i] ^ key[i % len(key)] for i in range(len(data))])
+open("resultat.bin", "wb").write(decoded)
+Il suffit de lire le petit texte pour trouver le secret.
+
+Réponse : **MomStillThinksImGood123**
