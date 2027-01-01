@@ -6,3 +6,6 @@ Pourquoi j'ai testé X avant Y, les impasses, la méthodologie — pas seulement
 ## Hack the Box
 ### Sherlocks
 - [CincoDeTiburon](https://github.com/DajozSylvain/Write-Ups/blob/main/HTB/Sherlocks/CincoDeTiburon)
+
+## Hackerdna
+- [Traversed](https://github.com/DajozSylvain/Write-Ups/blob/main/HDNA/Traversed.md)
